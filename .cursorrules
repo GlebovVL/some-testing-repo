@@ -1,0 +1,82 @@
+# Technology Stack
+
+- **Python Version:** Python 3.12
+- **Dependency Management:** Poetry / uv
+- **Code Formatting:** Ruff
+- **Type Hinting:** Strictly use the `typing` module and internal python annotations like dict[str, list[str]] and so on. All functions, methods, and class members must have type annotations.
+- **Testing Framework:** `pytest`
+- **Documentation:** Google style docstring
+- **Containerization:** `docker`, `docker-compose`
+- **Asynchronous Programming:** Prefer `async` and `await`
+- **Web Framework:** `fastapi`
+- **LLM / NLP Frameworks:** `langchain`, `transformers`
+- **Vector Database:** `milvus` for storing and searching product embeddings.
+- **Task Queue:** `RabbitMQ`
+- **Caching:** `Redis` (for task results and potentially intermediate data).
+- **Data Processing:** `pandas`, `numpy`
+- **Version Control:** `git`
+- **Server:** `gunicorn`, `uvicorn` (with `nginx` as a reverse proxy).
+- **Experiment Tracking (Optional but Recommended):** `mlflow`
+
+# What to do: Automated Marketplace Card Generation
+
+Goal: Create an automated service that generates a basic product card for marketplaces, including one optimized image (with background and key specs) and SEO-friendly text (title and description).
+
+Core Workflow:
+
+1. Initiation & Input:
+
+Trigger: User requests card generation via API.
+    Input Data:
+        Required: Basic product description and a source product image.
+        Optional (for better results): Target audience (target), style preference (style as text, e.g., "minimalist", "tech"), target marketplaces (ozon, wb, ..).
+
+2. Asynchronous Job Handling:
+    Receive and validate the request.
+    Create a unique job_id.
+    Store the job with status: "Pending".
+    Immediate Response: Return the job_id to the user.
+    Queue the job for background processing.
+
+3. Data Acquisition & Preparation (Background Task):
+    Fetch Product Details:
+    Use NLP/LLM to parse and extract key specifications from text.
+    Prepare Product Image:
+    Retrieve the source product image.
+    Crucial Step: Remove the background from the product image (using an appropriate tool/API/library). Output should be the product object, ideally on a transparent background (PNG).
+
+4. Content Generation (Parallel Background Tasks):
+    Branch into two parallel sub-tasks: Text Generation and Image Generation.
+
+    4.1. Text Generation (SEO Title & Description):
+    Input: Product specifications, target audience (if provided), target marketplaces (if provided).
+    Action: Formulate a prompt for an LLM.
+    Output: Generate one SEO-friendly title and one SEO-friendly description.
+    Store generated text temporarily.
+
+    4.2. Image Generation (Infographic):
+    Input: Prepared product image (no background), key specs, style preference (if provided), audience (if provided).
+    Step 4.2.1: Generate Background:
+        Formulate a prompt for an Image Generation AI (consider product type, style, audience; aim for a non-distracting background).
+        Generate one background image.
+    Step 4.2.2: Extract Key Specs for Overlay:
+        Select 2-4 key technical specs from the product data (e.g., "8 Core CPU", "256Gb SSD", "8Gb RAM", "macOS"). Keep this simple extraction logic for MVP.
+    Step 4.2.3: Composite Image:
+        Use image processing tools/libraries to overlay the prepared product image (no background) onto the center (or a predefined area) of the generated background.
+        Add the extracted key specs as text overlays onto the image in fixed, predefined locations (e.g., corners). Ensure readability.
+         Store the final composite image temporarily.
+
+5. Job Finalization & Consolidation (Background Task):
+
+    Wait for both text and image generation sub-tasks to complete.
+    Update job status to "Completed" in the database.
+    Store the final results (generated title, description, URL/path to the final image) associated with the job_id.
+
+MVP Focus Areas:
+
+- Prioritize the core flow from input to output.
+- Use simple logic for spec extraction for image overlay.
+- Use fixed positions for text overlays on the image.
+- Ensure reliable background removal for the source product image.
+- Focus on generating one image per product card.
+- Advanced features (multiple images, complex compositing with shadows, intelligent slogan generation/placement, user editing) are post-MVP.
