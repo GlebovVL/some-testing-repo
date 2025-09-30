@@ -8,3 +8,8 @@ wheels/
 
 # Virtual environments
 .venv
+.ipynb_checkpoints
+.vscode
+.ruff_cache
+.cursorrules
+.cursorignore
